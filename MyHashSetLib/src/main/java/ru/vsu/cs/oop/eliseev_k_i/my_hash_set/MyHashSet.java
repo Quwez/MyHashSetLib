@@ -1,86 +1,97 @@
 package ru.vsu.cs.oop.eliseev_k_i.my_hash_set;
 
-import java.util.Collections;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.Objects;
 
 public class MyHashSet<T> implements Iterable<T> {
-    private LinkedList<T>[] buckets;
-    private int size;
+    private final MyHashMultiSet<T> storage;
 
-    @SuppressWarnings("unchecked")
     public MyHashSet() {
-        buckets = new LinkedList[16];
-        for (int i = 0; i < buckets.length; i++) {
-            buckets[i] = new LinkedList<>();
-        }
-        size = 0;
-    }
-
-    private int getIndex(T element) {
-        if (element == null) {
-            return 0;
-        }
-        return (element.hashCode() & 0x7fffffff) % buckets.length;
+        this.storage = new MyHashMultiSet<>();
     }
 
     public boolean add(T element) {
-        int index = getIndex(element);
-        for (T item : buckets[index]) {
-            if (Objects.equals(item, element)) {
-                return false;
-            }
+        if (storage.contains(element)) {
+            return false;
         }
-        buckets[index].add(element);
-        size++;
+        storage.add(element);
         return true;
     }
 
     public boolean remove(T element) {
-        int index = getIndex(element);
-        for (int i = 0; i < buckets[index].size(); i++) {
-            if (Objects.equals(buckets[index].get(i), element)) {
-                buckets[index].remove(i);
-                size--;
-                return true;
-            }
-        }
-        return false;
+        return storage.remove(element);
     }
 
     public boolean contains(T element) {
-        int index = getIndex(element);
-        for (T item : buckets[index]) {
-            if (Objects.equals(item, element)) {
-                return true;
-            }
-        }
-        return false;
+        return storage.contains(element);
     }
 
     public int size() {
-        return size;
+        return storage.size();
     }
 
     public boolean isEmpty() {
-        return size == 0;
+        return storage.isEmpty();
     }
 
     public void clear() {
-        for (LinkedList<T> bucket : buckets) {
-            bucket.clear();
+        storage.clear();
+    }
+
+    public MyHashSet<T> union(MyHashSet<T> other) {
+        Objects.requireNonNull(other);
+        MyHashSet<T> result = new MyHashSet<>();
+        for (T item : this) {
+            result.add(item);
         }
-        size = 0;
+        for (T item : other) {
+            result.add(item);
+        }
+        return result;
+    }
+
+    public MyHashSet<T> intersection(MyHashSet<T> other) {
+        Objects.requireNonNull(other);
+        MyHashSet<T> result = new MyHashSet<>();
+        for (T item : this) {
+            if (other.contains(item)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    public MyHashSet<T> difference(MyHashSet<T> other) {
+        Objects.requireNonNull(other);
+        MyHashSet<T> result = new MyHashSet<>();
+        for (T item : this) {
+            if (!other.contains(item)) {
+                result.add(item);
+            }
+        }
+        return result;
     }
 
     @Override
     public Iterator<T> iterator() {
-        LinkedList<T> all = new LinkedList<>();
-        for (LinkedList<T> bucket : buckets) {
-            all.addAll(bucket);
+        return storage.iterator();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
         }
-        return Collections.unmodifiableList(all).iterator();
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        MyHashSet<?> that = (MyHashSet<?>) o;
+        return Objects.equals(this.storage, that.storage);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(storage);
     }
 
     @Override
